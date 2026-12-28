@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Delta Scalper</title>
+    <link rel="stylesheet" href="./popup.css" />
+  </head>
+  <body>
+    <main id="app">
+      <h1>Delta Scalper</h1>
+      <p id="status" role="status" aria-live="polite">Checking connection...</p>
+    <button id="refresh" type="button">↻ Refresh status</button>
+    <p id="details"></p>
+    <p id="error" role="alert" hidden></p>
+      <a href="../settings/index.html" target="_blank">Settings</a>
+    </main>
+    <script type="module" src="./popup.ts"></script>
+  </body>
+</html>
