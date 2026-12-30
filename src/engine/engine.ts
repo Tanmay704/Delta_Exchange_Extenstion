@@ -56,6 +56,8 @@ export class Engine {
   private rows: Row[] = [];
   private rowSeq = 0;
   private tick: Tick | null = null;
+  /** Last time anything arrived on the public feed. A quiet market can go many seconds without a trade. */
+  private feedAt = 0;
   private conn = { pub: false, priv: false };
   private armed = false;
   private ready = false;
@@ -188,12 +190,24 @@ export class Engine {
   // ------------------------------------------------------------ market events
 
   onTick(t: { ltp: number; bid?: number | null; ask?: number | null }): void {
+    this.feedAt = this.now();
     this.tick = { ltp: t.ltp, bid: t.bid ?? this.tick?.bid ?? null, ask: t.ask ?? this.tick?.ask ?? null, at: this.now() };
     this.runTrail();
     this.changed();
   }
 
+  /** Any message on the public feed (book update, trade, pong). Proves the feed is alive. */
+  onAlive(): void {
+    this.feedAt = this.now();
+  }
+
+  private feedStale(): boolean {
+    // The book can stay silent for up to 5 seconds when nothing changes, so never judge by less than 6 seconds.
+    return !this.conn.pub || this.now() - this.feedAt > Math.max(this.settings.maxTickAgeMs, 6000);
+  }
+
   onBook(bid: number, ask: number): void {
+    this.feedAt = this.now();
     if (this.tick) { this.tick.bid = bid; this.tick.ask = ask; }
   }
 
@@ -444,7 +458,7 @@ export class Engine {
     if (!this.ready) return no('Locked. Unlock the extension in Settings first.');
     if (!this.armed) return no('Not armed. Press Space or click ARM.');
     if (!this.product || !this.preset) return no('Pair is not ready yet.');
-    if (!this.tick || this.now() - this.tick.at > this.settings.maxTickAgeMs || !this.conn.pub) return no('Price feed is stale. Entry blocked.');
+    if (!this.tick || this.feedStale()) return no(`Price feed is stale (${this.conn.pub ? 'no data for ' + Math.round((this.now() - this.feedAt) / 1000) + 's' : 'disconnected'}). Entry blocked.`);
     const open = this.activeRows();
     if (open.some((r) => r.symbol !== this.product!.symbol)) return no(`Rows are open on ${open[0].symbol}.`);
     if (open.some((r) => r.side !== side)) return no('Opposite direction is open. Close first or use Reverse (R).');
@@ -940,7 +954,7 @@ export class Engine {
       ltp: this.tick?.ltp ?? null,
       bid: this.tick?.bid ?? null,
       ask: this.tick?.ask ?? null,
-      tickAgeMs: this.tick ? this.now() - this.tick.at : null,
+      tickAgeMs: this.tick ? this.now() - this.feedAt : null,
       preset: this.preset,
       settings: this.settings,
       rows: this.rows,

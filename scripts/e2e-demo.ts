@@ -22,6 +22,7 @@ const rest = new DeltaRest({ baseUrl: () => endpoints.rest, credentials: () => c
 const engine = new Engine({ exchange: rest, kv, onSymbol: (s) => streams.setSymbol(s, null), onProduct: (p) => streams.setProductId(p.id) });
 const streams = new Streams(endpoints, () => creds, {
   onTick: (p) => engine.onTick({ ltp: p }),
+  onAlive: () => engine.onAlive(),
   onBook: (b, a) => engine.onBook(b, a),
   onOrder: (o) => engine.onOrderEvent(o),
   onPosition: (s) => engine.onPosition(s),

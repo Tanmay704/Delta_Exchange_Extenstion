@@ -6,6 +6,7 @@ import { parseBook, parseOrderMessage, parsePositionMessage, parseTradePrice, pa
 
 export interface StreamHandlers {
   onTick(price: number): void;
+  onAlive(): void;
   onBook(bid: number, ask: number): void;
   onOrder(o: OrderInfo): void;
   onPosition(size: number): void;
@@ -96,6 +97,7 @@ export class Streams {
     };
     ws.onmessage = (ev) => {
       this.pubAlive = Date.now();
+      this.h.onAlive();
       let m: Record<string, unknown>;
       try { m = JSON.parse(String(ev.data)); } catch { return; }
       if (m.type === 'trades' || m.type === 'all_trades') {

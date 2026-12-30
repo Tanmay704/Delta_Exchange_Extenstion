@@ -258,7 +258,7 @@ class Overlay {
     const env = this.$('env');
     env.textContent = s.env === 'live' ? 'LIVE' : 'DEMO';
     env.className = `badge ${s.env}`;
-    const ok = s.publicConnected && (s.tickAgeMs ?? 99999) < s.settings.maxTickAgeMs + 2000;
+    const ok = s.publicConnected && (s.tickAgeMs ?? 99999) < Math.max(s.settings.maxTickAgeMs, 6000);
     this.$('feed').className = `dot ${ok ? 'ok' : ''}`;
     this.$('sym').textContent = s.symbol ?? '-';
     this.$('ltp').textContent = px(s.ltp);

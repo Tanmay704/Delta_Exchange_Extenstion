@@ -476,3 +476,24 @@ describe('lines moved on the Delta chart', () => {
     expect(ex.orders.get(r.sl!.orderId!)!.stopPrice).toBe(100050);
   });
 });
+
+describe('quiet market', () => {
+  it('does not call the feed stale when no trade happened but the feed is alive', async () => {
+    const s = await setup();
+    s.advance(4000); s.engine.onAlive();
+    s.advance(4000); s.engine.onAlive(); // 8 s since the last trade
+    const r = s.engine.enter('buy');
+    expect(r.ok).toBe(true);
+  });
+  it('blocks and explains when nothing arrives at all', async () => {
+    const s = await setup();
+    s.advance(20000);
+    const r = s.engine.enter('buy');
+    expect(r).toMatchObject({ ok: false, reason: expect.stringMatching(/no data for 20s/) });
+  });
+  it('blocks when the feed is disconnected', async () => {
+    const s = await setup();
+    s.engine.setConnection(false, true);
+    expect(s.engine.enter('buy')).toMatchObject({ ok: false, reason: expect.stringMatching(/disconnected/) });
+  });
+});

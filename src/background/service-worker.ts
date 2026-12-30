@@ -28,6 +28,7 @@ const rest = new DeltaRest({ baseUrl: () => ENDPOINTS[env].rest, credentials: ()
 
 const streams = new Streams(ENDPOINTS.demo, () => creds, {
   onTick: (p) => engine.onTick({ ltp: p }),
+  onAlive: () => engine.onAlive(),
   onBook: (b, a) => engine.onBook(b, a),
   onOrder: (o) => engine.onOrderEvent(o),
   onPosition: (s) => engine.onPosition(s),
