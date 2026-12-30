@@ -113,3 +113,6 @@ Thumbs.db
 *.md.bak
 *.bak
 ~$*
+# local secrets for spike scripts
+.env.local
+.env.*.local

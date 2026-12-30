@@ -1,63 +1,80 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Delta Scalper Settings</title>
-<style>
-*{box-sizing:border-box}body{margin:0;padding:26px;background:#101318;color:#e8edf5;font:14px Arial,sans-serif}
-main{max-width:900px;margin:auto}section{background:#191e26;border:1px solid #303947;border-radius:10px;padding:18px;margin:16px 0}
-h1{margin:0 0 4px}.muted{color:#9ba8ba}label{display:block;margin:10px 0;color:#bdc8d7}
-input,select{display:block;width:100%;margin-top:5px;padding:9px;background:#10151d;border:1px solid #384252;border-radius:5px;color:white}
-input[type=checkbox]{display:inline-block;width:auto}button{margin:6px 7px 0 0;padding:10px 14px;border:0;border-radius:5px;background:#2676df;color:white;font-weight:bold;cursor:pointer}
-button.secondary{background:#394656}button.danger{background:#9e3535}button:disabled{opacity:.5}
-.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.status{background:#10151d;padding:12px;border-radius:6px}
-pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#10151d;padding:12px;border-radius:6px;max-height:260px;overflow:auto}
-@media(max-width:650px){.grid{grid-template-columns:1fr}}
-</style>
+  <meta charset="utf-8">
+  <title>Delta Scalper Settings</title>
+  <link rel="stylesheet" href="./settings.css">
 </head>
-<body><main>
-<h1>Delta Scalper</h1><p class="muted">Demo first · Floating BUY/SELL controls · Automated position protection</p>
-<section>
-<h2>API credentials</h2>
-<form id="credentials-form">
-<label>Demo API Key<input id="api-key" required autocomplete="off"></label>
-<label>Demo API Secret<input id="api-secret" type="password" required autocomplete="new-password"></label>
-<button type="submit">Save credentials</button>
-</form><p id="credentials-status" class="muted" role="status">Save Demo API credentials.</p>
-</section>
-<section>
-<h2>Instrument risk defaults</h2>
-<div class="grid">
-<label>Product symbol<input id="symbol" value="BTCUSD"></label>
-<label>Fixed SL distance (used only when trailing is OFF)<input id="sl-distance" type="number" min="0" step="0.5" value="0"></label>
-<label>Take-profit distance (price units)<input id="tp-distance" type="number" min="0" step="0.5" value="0"></label>
-<label>Trailing SL distance from CMP (price points)<input id="trail-distance" type="number" min="0" step="0.5" value="10"></label>
-<label>Default quantity (contracts)<input id="quantity" type="number" min="0" step="1" value="0"></label>
-<label>Leverage<input id="leverage" type="number" min="1" step="1" value="0"></label>
-</div>
-<label>Stop trigger method<select id="trigger"><option value="last_traded_price">Last traded price</option><option value="mark_price">Mark price</option><option value="spot_price">Spot price</option></select></label>
-<label><input id="auto-protect" type="checkbox"> Automatically protect new and existing positions (required for floating BUY/SELL)</label>
-<label><input id="manual-override" type="checkbox"> Global manual override — pause automatic protection changes (blocks new floating entries)</label>
-<button id="save-settings">Save risk settings</button>
-<label><input id="show-save-message" type="checkbox" checked> Show save confirmation messages</label>
-<p id="risk-status" class="muted" role="status" aria-live="polite">Configure your risk defaults before trading.</p>
-<button id="apply-existing" class="secondary">Reconcile and protect existing position</button>
-<button id="clear-entry-lock" class="danger">Reconcile and clear entry safety lock</button>
-<p class="muted">If an entry request has an uncertain result, new entries stay blocked across tabs and browser restarts. A protection-failure lock can clear automatically only after Delta confirms no open position and no open orders. For manual clearing, check Delta first; every open order, including orphaned SL/TP/trailing orders, must be reconciled.</p>
-<p class="muted">Default trailing SL is 10 price points from current market price (CMP) and starts immediately. Edit the trailing distance above at any time and save; an open position is reconciled to the new distance. Only one SL order is maintained: when trailing is enabled, the fixed SL field is ignored. TP can remain enabled. Delta manages the native trailing stop after the exchange confirms it.</p>
-</section>
-<section>
-<h2>Connection status</h2>
-<div class="grid">
-<div class="status">Public stream<strong id="public-status">Disconnected</strong></div>
-<div class="status">Private stream<strong id="private-status">Disconnected</strong></div>
-<div class="status">Private authentication<strong id="auth-status">No</strong></div>
-</div>
-<button id="test-connection">Test Demo REST</button>
-<button id="connect-streams" class="secondary">Connect streams</button>
-<button id="disconnect-streams" class="danger">Disconnect streams</button>
-</section>
-<section><h2>Position snapshot</h2><pre id="position-output">No snapshot yet.</pre></section>
-<section><h2>Event log</h2><pre id="event-output">Waiting for events.</pre></section>
-</main><script type="module" src="./settings.ts"></script></body></html>
+<body>
+  <main>
+    <h1>Delta Scalper <span id="envBadge" class="badge">DEMO</span></h1>
+    <p id="status" class="status"></p>
+
+    <section>
+      <h2>1. Unlock</h2>
+      <p class="hint">Credentials are encrypted with your passphrase. After a browser restart, unlock once to start trading.</p>
+      <div class="row"><input type="password" id="unlockPass" placeholder="Passphrase" autocomplete="off"><button id="unlock">Unlock</button><button id="lock" class="ghost">Lock</button></div>
+      <div id="unlockMsg" class="msg"></div>
+    </section>
+
+    <section>
+      <h2>2. API credentials</h2>
+      <p class="hint">Use a <b>trade-only</b> API key (no withdrawal permission) and whitelist your IP on Delta. Keys are never shown again after saving.</p>
+      <div class="row">
+        <select id="credEnv"><option value="demo">Demo</option><option value="live">Live</option></select>
+        <input type="text" id="apiKey" placeholder="API key" autocomplete="off" spellcheck="false">
+        <input type="password" id="apiSecret" placeholder="API secret" autocomplete="off">
+      </div>
+      <div class="row"><input type="password" id="credPass" placeholder="Passphrase (min 8 characters)" autocomplete="new-password"><button id="saveCreds">Save encrypted</button><button id="test" class="ghost">Test connection</button></div>
+      <div id="credMsg" class="msg"></div>
+    </section>
+
+    <section>
+      <h2>3. Environment</h2>
+      <div class="row"><select id="env"><option value="demo">Demo (testnet)</option><option value="live">Live (real funds)</option></select><input type="text" id="liveConfirm" placeholder="Type LIVE to confirm" style="display:none"><button id="switchEnv">Switch</button></div>
+      <div id="envMsg" class="msg"></div>
+    </section>
+
+    <section>
+      <h2>4. Risk limits</h2>
+      <div class="grid">
+        <label>Daily max loss (USD, 0 = off)<input type="number" id="dailyMaxLoss" min="0" step="1"></label>
+        <label>Max total risk (USD, 0 = off)<input type="number" id="maxTotalRisk" min="0" step="1"></label>
+        <label>Max open rows (0 = off)<input type="number" id="maxOpenRows" min="0" step="1"></label>
+      </div>
+    </section>
+
+    <section>
+      <h2>5. Display</h2>
+      <div class="grid">
+        <label>Currency<select id="currency"><option value="USD">USD</option><option value="INR">INR (display conversion)</option></select></label>
+        <label>USD to INR rate<input type="number" id="usdInr" min="1" step="0.01"></label>
+        <label>P/L unit<select id="pnlUnit"><option value="points">Points</option><option value="money">Money</option></select></label>
+        <label>SL/TP stepper (ticks)<input type="number" id="stepTicks" min="1" step="1"></label>
+        <label>Max price age before entries block (ms)<input type="number" id="maxTickAgeMs" min="500" step="100"></label>
+      </div>
+      <p class="hint">INR is a display conversion at the rate you enter. The account still settles in USD.</p>
+    </section>
+
+    <section>
+      <h2>6. Shortcuts</h2>
+      <p class="hint">Click a box and press the key. Trading keys are active only while ARMED. Close keys always work. Keys are ignored while you type in a field.</p>
+      <div class="grid" id="keys"></div>
+    </section>
+
+    <div class="row"><button id="saveAll">Save settings</button><button id="exportLog" class="ghost">Export log (CSV)</button></div>
+    <div id="saveMsg" class="msg"></div>
+
+    <section class="warn">
+      <h2>Know the limits</h2>
+      <ul>
+        <li>Stop-loss and take-profit orders live on Delta and keep working if the browser closes.</li>
+        <li>The trailing stop is moved by this extension. If the browser or extension stops, the stop stays at its last value and no longer follows price.</li>
+        <li>Risk-based sizing is an estimate. Slippage and price gaps can lose more than the amount you set.</li>
+        <li>Test everything on Demo before using Live.</li>
+      </ul>
+    </section>
+  </main>
+  <script type="module" src="./settings.ts"></script>
+</body>
+</html>

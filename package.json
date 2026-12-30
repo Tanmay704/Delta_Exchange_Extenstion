@@ -1,11 +1,11 @@
 {
-  "name": "delta-scalper-extension",
-  "version": "0.4.2",
+  "name": "one-click-scalper",
+  "version": "1.0.0",
   "private": true,
   "type": "module",
   "scripts": {
     "dev": "vite build --watch",
-    "build": "tsc --noEmit && vite build",
+    "build": "tsc --noEmit && vite build && vite build --config vite.overlay.config.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
   },

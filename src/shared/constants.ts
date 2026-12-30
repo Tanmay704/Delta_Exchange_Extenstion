@@ -1,25 +1,74 @@
-export const DEFAULT_REST_URL = 'https://cdn-ind.testnet.deltaex.org';
-export const DEFAULT_WS_URL = 'wss://socket-ind.testnet.deltaex.org';
-export const DEFAULT_PUBLIC_WS_URL = 'wss://socket-ind-pub.testnet.deltaex.org';
-export const DEFAULT_PRODUCT_SYMBOL = 'BTCUSD';
+import type { ActionName, Env, GlobalSettings, Preset } from './types';
 
-export const STORAGE_KEYS = {
-  CREDENTIALS: 'delta_credentials',
-  SETTINGS: 'scalper_settings',
-  LEDGER: 'trade_ledger',
-  PROCESSED_FILLS: 'processed_fill_ids',
-  ENTRY_INTENT: 'delta_scalper_entry_intent',
-  SETTINGS_MIGRATION_041: 'delta_scalper_settings_migration_041',
+export interface EnvEndpoints {
+  rest: string;
+  privateWs: string;
+  publicWs: string;
+}
+
+export const ENDPOINTS: Record<Env, EnvEndpoints> = {
+  demo: {
+    rest: 'https://cdn-ind.testnet.deltaex.org',
+    privateWs: 'wss://socket-ind.testnet.deltaex.org',
+    publicWs: 'wss://socket-ind-pub.testnet.deltaex.org',
+  },
+  live: {
+    rest: 'https://api.india.delta.exchange',
+    privateWs: 'wss://socket.india.delta.exchange',
+    publicWs: 'wss://public-socket.india.delta.exchange',
+  },
+};
+
+export const STORAGE = {
+  VAULT: 'ocs.vault',
+  SETTINGS: 'ocs.settings',
+  PRESETS: 'ocs.presets',
+  ROWS: 'ocs.rows',
+  RISK_DAY: 'ocs.riskDay',
+  LOG: 'ocs.log',
+  SESSION_CREDS: 'ocs.sessionCreds',
+  ACTIVE_SYMBOL: 'ocs.activeSymbol',
 } as const;
 
-export const DEFAULT_RISK_SETTINGS = {
-  productSymbol: DEFAULT_PRODUCT_SYMBOL,
-  autoProtect: false,
-  manualOverride: false,
-  stopLossDistance: 0,
-  takeProfitDistance: 0,
-  trailingDistance: 10,
-  triggerMethod: 'last_traded_price' as const,
-  leverage: 0,
-  defaultQuantity: 0,
+export const DEFAULT_KEYS: Record<ActionName, string> = {
+  buy: 'ArrowUp',
+  sell: 'ArrowDown',
+  closeLast: 'x',
+  closeFirst: 'Shift+X',
+  closeAll: 'c',
+  reverse: 'r',
+  manualTrail: 't',
+  manualTrailLatest: 'Shift+T',
+  config: 'a',
+  arm: ' ',
 };
+
+export const DEFAULT_SETTINGS: GlobalSettings = {
+  env: 'demo',
+  currency: 'USD',
+  usdInr: 85,
+  pnlUnit: 'points',
+  stepTicks: 1,
+  maxTickAgeMs: 3000,
+  keys: DEFAULT_KEYS,
+  limits: { dailyMaxLoss: 0, maxTotalRisk: 0, maxOpenRows: 10 },
+};
+
+export function defaultPreset(symbol: string): Preset {
+  return {
+    symbol,
+    riskAmount: 1,
+    qtyMode: 'risk',
+    fixedQty: 1,
+    maxQtyPerEntry: 100,
+    sl: 100,
+    tp: 200,
+    trail: 100,
+    mtrail: 50,
+    leverage: 0,
+  };
+}
+
+export const PROTECTION_TIMEOUT_MS = 3000;
+export const FILL_WAIT_MS = 6000;
+export const MAX_LOG_ENTRIES = 2000;

@@ -1,17 +1,18 @@
-body {
-  font-family: system-ui, -apple-system, sans-serif;
-  margin: 24px;
-  max-width: 480px;
-}
-
-form {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-label {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
+* { box-sizing: border-box; }
+body { margin: 0; background: #0f141b; color: #d7deeb; font: 14px -apple-system, "Segoe UI", Roboto, sans-serif; }
+main { max-width: 820px; margin: 0 auto; padding: 24px; }
+h1 { font-size: 22px; } h2 { font-size: 15px; margin: 0 0 8px; color: #9db8ff; }
+section { background: #151b25; border: 1px solid #263044; border-radius: 10px; padding: 14px 16px; margin: 14px 0; }
+section.warn { border-color: #6b4f1a; }
+.row { display: flex; gap: 8px; margin: 6px 0; flex-wrap: wrap; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; }
+label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #9aa6bb; }
+input, select { background: #0c1017; color: #e6ecf7; border: 1px solid #2d3a52; border-radius: 6px; padding: 7px 9px; font-size: 13px; }
+.row input { flex: 1; min-width: 160px; }
+button { cursor: pointer; background: #1a73e8; color: #fff; border: 0; border-radius: 6px; padding: 8px 14px; font-weight: 600; }
+button.ghost { background: #263044; color: #cfd8ea; }
+.hint { color: #8a95aa; font-size: 12px; margin: 0 0 8px; }
+.msg { min-height: 18px; font-size: 12px; margin-top: 4px; } .msg.err { color: #ff8b84; } .msg.ok { color: #62d98f; }
+.status { color: #9aa6bb; font-size: 12px; }
+.badge { font-size: 11px; padding: 2px 8px; border-radius: 9px; background: #2a6df4; vertical-align: middle; } .badge.live { background: #d6342c; }
+ul { margin: 0; padding-left: 18px; color: #d9c79a; font-size: 13px; line-height: 1.6; }

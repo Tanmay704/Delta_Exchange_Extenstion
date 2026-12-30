@@ -1,40 +1,21 @@
-
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { defineConfig } from 'vite';
+import { defineConfig } from 'vitest/config';
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = dirname(__filename);
+const __dirname = dirname(fileURLToPath(import.meta.url));
 
 export default defineConfig({
-  resolve: {
-    alias: {
-      '@shared': resolve(__dirname, 'src/shared'),
-      '@delta': resolve(__dirname, 'src/delta'),
-      '@trading': resolve(__dirname, 'src/trading'),
-      '@background': resolve(__dirname, 'src/background'),
-      '@content': resolve(__dirname, 'src/content'),
-    },
-  },
+  resolve: { alias: { '@shared': resolve(__dirname, 'src/shared') } },
+  test: { include: ['tests/**/*.test.ts'] },
   build: {
     outDir: 'dist',
     emptyOutDir: true,
+    target: 'es2022',
     rollupOptions: {
       input: {
         popup: resolve(__dirname, 'src/popup/index.html'),
         settings: resolve(__dirname, 'src/settings/index.html'),
-        'service-worker': resolve(
-          __dirname,
-          'src/background/service-worker.ts'
-        ),
-        'delta-integration': resolve(
-          __dirname,
-          'src/content/delta-integration.ts'
-        ),
-        'chart-overlay': resolve(
-          __dirname,
-          'src/content/chart-overlay.ts'
-        ),
+        'service-worker': resolve(__dirname, 'src/background/service-worker.ts'),
       },
       output: {
         entryFileNames: '[name].js',

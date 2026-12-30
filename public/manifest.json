@@ -1,39 +1,25 @@
 {
   "manifest_version": 3,
   "minimum_chrome_version": "116",
-  "name": "Delta Scalper",
-  "version": "0.4.2",
-  "description": "Demo-first floating BUY/SELL execution and automated position protection for Delta Exchange.",
-  "permissions": [
-    "storage",
-    "alarms",
-    "activeTab"
-  ],
+  "name": "Delta Scalper One-Click",
+  "version": "1.0.0",
+  "description": "One-click crypto scalping overlay for Delta Exchange with per-entry SL/TP and trailing stops. Demo first.",
+  "permissions": ["storage", "alarms"],
   "host_permissions": [
     "https://cdn-ind.testnet.deltaex.org/*",
-    "https://socket-ind.testnet.deltaex.org/*",
-    "https://socket-ind-pub.testnet.deltaex.org/*",
-    "https://*.delta.exchange/*"
+    "https://api.india.delta.exchange/*"
   ],
-  "background": {
-    "service_worker": "service-worker.js",
-    "type": "module"
-  },
-  "action": {
-    "default_popup": "src/popup/index.html",
-    "default_title": "Delta Scalper"
-  },
+  "background": { "service_worker": "service-worker.js", "type": "module" },
+  "action": { "default_popup": "src/popup/index.html", "default_title": "Delta Scalper" },
   "options_page": "src/settings/index.html",
   "content_scripts": [
     {
-      "matches": [
-        "https://*.delta.exchange/*"
-      ],
-      "js": [
-        "delta-integration.js",
-        "chart-overlay.js"
-      ],
+      "matches": ["https://*.delta.exchange/*", "https://*.deltaex.org/*"],
+      "js": ["overlay.js"],
       "run_at": "document_idle"
     }
-  ]
+  ],
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'self'; connect-src https://cdn-ind.testnet.deltaex.org https://api.india.delta.exchange wss://socket-ind.testnet.deltaex.org wss://socket-ind-pub.testnet.deltaex.org wss://socket.india.delta.exchange wss://public-socket.india.delta.exchange"
+  }
 }

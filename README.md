@@ -1,43 +1,60 @@
-## v0.3.9 — exchange confirmation reliability
+# Delta Scalper One-Click
 
-- Uses the order object and exchange-assigned ID returned directly by Delta POST/PUT responses before attempting secondary lookups.
-- Falls back to GET-by-order-ID and client-order-ID reconciliation only when the submit response is incomplete.
-- Adds a 12-second REST request timeout, including response-body reading, so the UI cannot remain indefinitely at its initial waiting message.
-- A delayed order-list index is no longer treated as proof that a successfully submitted order was rejected.
+A Chrome/Edge extension for one-pair-at-a-time crypto scalping on Delta Exchange (India). Press one key or button and a market order goes out. Every click becomes its own row with its own stop-loss, take-profit and trailing stop. Layout and trailing behavior follow TradingToolX.
 
-## v0.3.9 — exchange confirmation reliability
+**Demo first.** Live trading is off until you switch it on in Settings. Nothing here has run against a real Delta account yet (see "Status").
 
-- Uses the order object and exchange-assigned ID returned directly by Delta POST/PUT responses before attempting secondary lookups.
-- Falls back to GET-by-order-ID and client-order-ID reconciliation only when the submit response is incomplete.
-- Adds a 12-second REST request timeout so protection status cannot remain indefinitely at the initial waiting message.
-- Does not treat a delayed open-order index as proof that a submitted order was rejected.
+## Install
+```
+npm install
+npm run build
+```
+1. Chrome: `chrome://extensions`. Edge: `edge://extensions`.
+2. Turn on Developer mode, choose **Load unpacked**, pick the `dist` folder.
+3. Open the extension's **Settings** page.
+   1. Save Demo API credentials with a passphrase (stored encrypted; you unlock once per browser session).
+   2. Set risk limits and check the shortcuts.
+4. Open a Delta trading page, for example `.../trade/BTC/BTCUSD`. The panel appears. Press the gear (or `A`) and set the pair's RISK, SL, TP, TRAIL and MTRAIL.
+5. Click **ARM** (or press Space), then use the keys below.
 
-# Delta Scalper
+Use a **trade-only** API key (no withdrawals) and whitelist your IP on Delta.
 
-## v0.3.7 — multiple-entry warning and aggregate protection
+## Shortcuts (remappable in Settings)
+| Key | Action |
+|---|---|
+| Space | Arm / disarm entries |
+| ↑ / ↓ | Buy / Sell (only while armed) |
+| X / Shift+X | Close last row / first row |
+| C | Close all |
+| R | Reverse (close all, then enter the opposite side) |
+| T / Shift+T | Manual trail, all rows / latest row only |
+| A | Config panel |
 
-- Allows another BUY or SELL while a position already exists.
-- Allows opposite-side entries; Delta's net position behaviour may reduce, close, or reverse the current position depending on size and account position mode.
-- The floating panel displays a confirmation warning with current side/size and requested quantity before adding to or opposing existing exposure.
-- Existing pending entry orders no longer block another entry. Extension submissions are still serialized to prevent two rapid extension clicks from racing.
-- After each confirmed fill, protection is recalculated from Delta's actual aggregate position size and average entry price.
-- If aggregate protection cannot be verified, the extension does not automatically close the entire net position, because that could unintentionally close exposure from earlier entries. It raises a critical warning instead.
+Keys are ignored while you type in an input, and holding a key never repeats an action.
 
-## v0.3.6 — native trailing lifecycle
+## How it works
+- **Quantity** = floor(risk ÷ (SL points × contract value)). It is an estimate. Slippage or a gap can lose more.
+- **Each click** is a separate row. SL and TP are reduce-only orders on Delta, sized to that row and priced from that row's own fill.
+- **Auto trail** (TradingToolX style): nothing moves until profit reaches TRAIL points. After that SL = price − TRAIL, only ever upward for a long (downward for a short).
+- **Manual trail:** SL = price − MTRAIL when you press T, only if that improves the stop.
+- **Opposite entries are blocked** while rows are open (Delta nets positions). Use Reverse.
+- **Safety:** a failed stop-loss raises a red alert with Retry and Close. The tool never closes a position on its own after a failure. A timed-out order is looked up by its client ID and never resent.
 
-Trailing is delegated to Delta's native stop-order engine using the configured absolute `trail_amount`. It is not a local browser-side trailing loop. The active protective stop is an individual stop order; updates target that child order's ID through `PUT /v2/orders`. A verified active-order snapshot is required before the extension reports `TRAILING ACTIVE`.
+## Limits you should know
+- Stops live on Delta and survive a browser close. **The trailing movement does not.** If the browser or extension stops, the stop stays where it was.
+- Delta nets positions per pair, so a close on one row could, in a rare race, reduce another row's size. The tool reconciles and warns when the exchange size differs from the rows.
+- One pair at a time.
 
-When trailing distance is non-zero it is the selected stop method; fixed SL distance is not submitted simultaneously. Take-profit is a separate reduce-only order. Demo validation is mandatory before live use.
+## Status
+- `npm run build` and `npm test` pass (75 tests, including a fake-exchange engine suite).
+- **Verified on Delta Demo:** the engine, REST client and streams passed a 23-check end-to-end run (`npx vite-node scripts/e2e-demo.ts`). Details are in `design.md` section 14.
+- **Not yet verified:** the on-page panel and Settings page in a real browser, Edge, and anything on Live. The individual API tests can be rerun with `node scripts/spikes/spikes.mjs s1` (also s2, s3, s4, cleanup) after creating `.env.local`:
+  ```
+  DELTA_API_KEY=your-demo-key
+  DELTA_API_SECRET=your-demo-secret
+  ```
+  The spikes refuse to run against a non-testnet URL. `.env.local` is git-ignored.
+- Settings > Display offers an INR display conversion at a rate you enter. The account itself settles in USD.
 
-
-## v0.3.8 protection verification fix
-
-- Verify stop/TP orders using Delta's documented `GET /v2/orders/client_order_id/{client_oid}` lookup, with short retries before falling back to the open-order list.
-- Avoid false take-profit verification failures caused by relying only on a filtered stop-order query.
-- Protection failures do not trigger an automatic market close of the aggregate position. Check Delta manually if the extension reports protection unconfirmed.
-- Native trailing remains the stop-loss mechanism when trailing distance is greater than zero; the fixed SL distance is not submitted as a second competing stop.
-
-
-## v0.4.0 recovery fixes
-
-See `PROTECTION_RECOVERY_v0.4.0.md` for the protection pending-order recovery, flat-position status, safety-lock reconciliation, and extension-context recovery changes.
+## Project layout
+`src/core` pure logic (sizing, trail, risk) · `src/engine` order and row logic · `src/background` worker, REST, WebSocket, vault · `src/overlay` the on-page panel · `src/settings` Settings page · `tests` unit and engine tests · `.kiro/specs/one-click-scalper` requirements, design, tasks · `docs/archive` notes from the old v0.x code (tag `v0.4.2-legacy`).
