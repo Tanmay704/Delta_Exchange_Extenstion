@@ -429,3 +429,50 @@ describe('exchange trims reduce-only orders', () => {
     expect(engine.getState({ locked: false, hasCredentials: true }).alerts.filter((x) => x.level === 'critical')).toHaveLength(0);
   });
 });
+
+describe('lines moved on the Delta chart', () => {
+  it('updates the row when the SL and TP orders are edited on the exchange', async () => {
+    const { ex, engine, rows, advance } = await setup();
+    engine.enter('buy'); await settle();
+    const r = rows()[0];
+    advance(5000);
+    const sl = ex.orders.get(r.sl!.orderId!)!; sl.stopPrice = 99950;
+    const tp = ex.orders.get(r.tp!.orderId!)!; tp.limitPrice = 100300;
+    engine.onOrderEvent({ ...sl });
+    engine.onOrderEvent({ ...tp });
+    expect(r.sl!.price).toBe(99950);
+    expect(r.tp!.price).toBe(100300);
+  });
+
+  it('picks up a moved line during reconcile when the stream event was missed', async () => {
+    const { ex, engine, rows, advance } = await setup();
+    engine.enter('buy'); await settle();
+    advance(5000);
+    ex.orders.get(rows()[0].sl!.orderId!)!.stopPrice = 99800;
+    await engine.reconcile();
+    expect(rows()[0].sl!.price).toBe(99800);
+  });
+
+  it('ignores a stale stream event right after the panel edited the same level', async () => {
+    const { ex, engine, rows } = await setup();
+    engine.enter('buy'); await settle();
+    const r = rows()[0];
+    engine.editLevel(r.id, 'sl', 1); await settle();
+    const mine = r.sl!.price;
+    engine.onOrderEvent({ ...ex.orders.get(r.sl!.orderId!)!, stopPrice: 99900 }); // older value arriving late
+    expect(r.sl!.price).toBe(mine);
+  });
+
+  it('lets the trail continue from a stop the user moved up', async () => {
+    const { ex, engine, rows, tick, advance } = await setup({ preset: { trail: 50, tp: 0 } });
+    engine.enter('buy'); await settle();
+    const r = rows()[0];
+    advance(5000);
+    const sl = ex.orders.get(r.sl!.orderId!)!; sl.stopPrice = 100020;
+    engine.onOrderEvent({ ...sl });
+    tick(100060); await settle();
+    expect(ex.orders.get(r.sl!.orderId!)!.stopPrice).toBe(100020); // 100060 - 50 = 100010 is worse, so unchanged
+    tick(100100); await settle();
+    expect(ex.orders.get(r.sl!.orderId!)!.stopPrice).toBe(100050);
+  });
+});

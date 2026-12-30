@@ -307,7 +307,7 @@ class Overlay {
       `Feed: <b>${s.publicConnected ? 'live' : 'down'}</b>`,
       `Orders: <b>${s.privateConnected ? 'live' : 'REST only'}</b>`,
       `Risk open: <b>${formatMoney(s.openRiskUsd, cur)}</b>`,
-      lt ? `Last #${esc(lt.label)}: click→sent <b>${ms(lt.click, lt.sent)}</b> · →ack <b>${ms(lt.click, lt.acked)}</b> · →protected <b>${ms(lt.click, lt.protected)}</b>` : '',
+      lt ? `Last ${esc(lt.label)}: click→sent <b>${ms(lt.click, lt.sent)}</b> · →ack <b>${ms(lt.click, lt.acked)}</b> · →protected <b>${ms(lt.click, lt.protected)}</b>` : '',
       `<span data-act="reconcile" style="cursor:pointer;text-decoration:underline">Reconcile</span>`,
     ].filter(Boolean).join(' · ');
   }

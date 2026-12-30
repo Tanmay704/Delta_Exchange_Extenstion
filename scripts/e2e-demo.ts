@@ -103,6 +103,16 @@ async function main(): Promise<void> {
   const sl0 = (await open()).find((o) => o.id === rows()[0].sl!.orderId)!;
   check('Shift+T moved only the latest row', sl1.stopPrice! > before + 50 && Math.abs(sl0.stopPrice! - b0) < 0.001, `row1 SL ${sl1.stopPrice} (ltp ${state().ltp}), row0 SL ${sl0.stopPrice}`);
 
+  // 5b. A line dragged on Delta's chart edits the order outside the panel
+  await sleep(2200);
+  const dragged = rows()[1];
+  const newSl = Number((dragged.sl!.price - 30).toFixed(1));
+  const newTp = Number((dragged.tp!.price + 40).toFixed(1));
+  await rest.editOrder({ orderId: dragged.sl!.orderId!, productId: dragged.productId, stopPrice: newSl.toFixed(1) });
+  await rest.editOrder({ orderId: dragged.tp!.orderId!, productId: dragged.productId, limitPrice: newTp.toFixed(1) });
+  check('panel follows SL line moved outside the panel', await until(() => Math.abs(dragged.sl!.price - newSl) < 0.001, 5000), `panel SL ${dragged.sl!.price}, exchange SL ${newSl}`);
+  check('panel follows TP line moved outside the panel', await until(() => Math.abs(dragged.tp!.price - newTp) < 0.001, 5000), `panel TP ${dragged.tp!.price}, exchange TP ${newTp}`);
+
   // 6. Close first row; second row must keep SL and TP (take-profit trimming)
   const keep = rows()[1];
   await engine.closeFirst();

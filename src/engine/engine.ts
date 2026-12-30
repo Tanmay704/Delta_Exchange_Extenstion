@@ -68,6 +68,7 @@ export class Engine {
   private waiters = new Map<string, (o: OrderInfo) => void>();
   private pumping = new Set<string>();
   private retryAfter = new Map<string, number>();
+  private editedAt = new Map<string, number>();
   private reconcileTimer: ReturnType<typeof setTimeout> | null = null;
   private healTimer: ReturnType<typeof setTimeout> | null = null;
   private inflightCancels = new Set<Promise<unknown>>();
@@ -225,6 +226,10 @@ export class Engine {
     }
     const row = this.rows.find((r) => this.matchesRow(r, o));
     if (!row) return;
+    if (o.state === 'open' || o.state === 'pending') {
+      if (row.sl?.orderId === o.id) this.adoptExternalPrice(row, 'sl', o.stopPrice);
+      if (row.tp?.orderId === o.id) this.adoptExternalPrice(row, 'tp', o.limitPrice);
+    }
     const filledSize = o.size - o.unfilledSize;
     const done = FILLED_STATES.has(o.state) && filledSize > 0 && o.unfilledSize === 0;
     if (done && row.state !== 'closed') {
@@ -736,12 +741,14 @@ export class Engine {
         if (!lv?.orderId || row.state === 'closing' || row.state === 'closed') break;
         if (lv.confirmed === lv.price) break;
         const sending = lv.price;
+        this.editedAt.set(key, this.now());
         try {
           await this.ex.editOrder({
             orderId: lv.orderId, productId: row.productId,
             ...(kind === 'sl' ? { stopPrice: priceString(sending, product.tickSize) } : { limitPrice: priceString(sending, product.tickSize) }),
           });
           lv.confirmed = sending;
+          this.editedAt.set(key, this.now());
         } catch (e) {
           lv.price = lv.confirmed ?? lv.price;
           this.retryAfter.set(key, this.now() + 2000);
@@ -754,6 +761,23 @@ export class Engine {
       this.pumping.delete(key);
       this.changed();
     }
+  }
+
+  /**
+   * The user can drag the SL/TP lines on Delta's own chart, which edits the order on the exchange.
+   * Take that price into the row so the panel matches the chart. Ignored while one of our own edits is
+   * in flight or just finished, because stream events can arrive out of order.
+   */
+  private adoptExternalPrice(row: Row, kind: 'sl' | 'tp', price: number | undefined): void {
+    const lv = row[kind];
+    if (!lv || price === undefined || !(price > 0)) return;
+    const key = `${row.id}:${kind}`;
+    if (this.pumping.has(key) || this.now() - (this.editedAt.get(key) ?? 0) < 2000) return;
+    if (lv.confirmed !== undefined && Math.abs(lv.confirmed - price) < 1e-9 && Math.abs(lv.price - price) < 1e-9) return;
+    this.log.add('external_edit', `${kind} ${lv.price} -> ${price} (changed outside the panel)`, row.id);
+    lv.price = price;
+    lv.confirmed = price;
+    this.changed();
   }
 
   // ------------------------------------------------------------ take-profit heal
@@ -820,6 +844,12 @@ export class Engine {
         else if (o && o.state === 'cancelled') this.rejectRow(r, 'cancelled');
       }
       const openIds = new Set(orders.map((o) => o.id));
+      for (const r of this.rows) {
+        for (const o of orders) {
+          if (r.sl?.orderId === o.id) this.adoptExternalPrice(r, 'sl', o.stopPrice);
+          if (r.tp?.orderId === o.id) this.adoptExternalPrice(r, 'tp', o.limitPrice);
+        }
+      }
       const known = new Set<number>();
       for (const r of this.rows) for (const l of [r.sl, r.tp]) if (l?.orderId) known.add(l.orderId);
       // Protected rows whose stop is gone while the position is flat were closed outside the tool.
