@@ -83,7 +83,17 @@ $('saveCreds').addEventListener('click', async () => {
 });
 $('test').addEventListener('click', async () => {
   const r = await send({ type: 'TEST_CONNECTION' });
-  say('credMsg', r.ok ? 'Connection works.' : String(r.error ?? 'Failed.'), !!r.ok);
+  if (r.ok) { say('credMsg', 'Connection works.', true); return; }
+  const msg = String(r.error ?? 'Failed.');
+  const ipMatch = msg.match(/Your current IP is ([\d.:a-fA-F]+)/);
+  if (ipMatch) {
+    const url = 'https://india.delta.exchange/app/account/api-management';
+    const el = $('credMsg');
+    el.className = 'msg err';
+    el.innerHTML = `${msg.replace(ipMatch[0], '')} &nbsp;<span style="background:#1a2436;padding:2px 8px;border-radius:4px;font-family:monospace;user-select:all">${ipMatch[1]}</span> &nbsp;<a href="${url}" target="_blank" style="color:#9ec3ff;font-weight:600;">Add it on Delta →</a>`;
+  } else {
+    say('credMsg', msg);
+  }
 });
 ($('env') as HTMLSelectElement).addEventListener('change', () => {
   $('liveConfirm').style.display = ($('env') as HTMLSelectElement).value === 'live' ? '' : 'none';

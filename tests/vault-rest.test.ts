@@ -74,3 +74,25 @@ describe('DeltaRest', () => {
     await expect(r.getPosition(1)).rejects.toThrow(/\[redacted\]/);
   });
 });
+
+describe('IP whitelist error', () => {
+  it('extracts the client IP from the error response and attaches it to the error', async () => {
+    const body = { success: false, error: { code: 'ip_not_whitelisted_for_api_key', context: { client_ip: '106.215.119.56' } } };
+    const f = fakeFetch(401, body);
+    const r = new DeltaRest({ baseUrl: () => 'https://x.test', credentials: () => ({ apiKey: 'testkey-abc', apiSecret: 'testsecret-xyz' }), fetchFn: f as unknown as typeof fetch });
+    let caught: unknown;
+    try { await r.placeMarket({ productId: 27, side: 'buy', size: 1, clientOrderId: 'c' }); } catch (e) { caught = e; }
+    expect(caught).toBeInstanceOf(ExchangeError);
+    expect((caught as ExchangeError & { clientIp?: string }).clientIp).toBe('106.215.119.56');
+    expect((caught as ExchangeError).message).toContain('106.215.119.56');
+    expect((caught as ExchangeError).message).toContain('API Keys');
+    expect((caught as ExchangeError).message).not.toContain('testkey-abc');
+    expect((caught as ExchangeError).message).not.toContain('testsecret-xyz');
+  });
+  it('still works when the context has no client_ip field', async () => {
+    const body = { success: false, error: { code: 'ip_not_whitelisted_for_api_key', context: {} } };
+    const f = fakeFetch(401, body);
+    const r = new DeltaRest({ baseUrl: () => 'https://x.test', credentials: () => ({ apiKey: 'k', apiSecret: 's' }), fetchFn: f as unknown as typeof fetch });
+    await expect(r.placeMarket({ productId: 27, side: 'buy', size: 1, clientOrderId: 'c' })).rejects.toThrow('whitelist');
+  });
+});

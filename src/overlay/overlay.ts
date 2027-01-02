@@ -294,8 +294,13 @@ class Overlay {
     if (s.untracked) alerts.push({ id: 'untracked', level: 'warn', text: `Untracked position on exchange (size ${s.untracked.size}).`, at: 0 });
     let ah = alerts.map((a) => {
       const extra = a.id === 'untracked' ? '<button data-act="adopt">Adopt</button>' : '';
+      let ipBlock = '';
+      if (a.clientIp) {
+        const deltaUrl = 'https://india.delta.exchange/app/account/api-management';
+        ipBlock = ` <span style="font-size:11px;background:#1f2d42;padding:2px 7px;border-radius:4px;letter-spacing:.3px;">Your IP: <b style="user-select:all">${esc(a.clientIp)}</b></span> <a href="${deltaUrl}" target="_blank" style="color:#9ec3ff;font-weight:600;text-decoration:none;" title="Open Delta API Keys page">Add it on Delta →</a>`;
+      }
       const x = a.id === 'toast' || a.id === 'blocked' || a.id === 'untracked' ? '' : `<button data-act="dismiss" data-id="${esc(a.id)}">×</button>`;
-      return `<div class="alert ${a.level}"><span class="t">${esc(a.text)}</span>${extra}${x}</div>`;
+      return `<div class="alert ${a.level}"><span class="t">${esc(a.text)}${ipBlock}</span>${extra}${x}</div>`;
     }).join('');
     if (s.orphanOrders > 0) ah += `<div class="alert warn"><span class="t">${s.orphanOrders} reduce-only order(s) not linked to any row.</span><button data-act="orphans">Cancel them</button></div>`;
     if (ah !== this.lastAlertsHtml) { this.$('alerts').innerHTML = ah; this.lastAlertsHtml = ah; }

@@ -227,15 +227,23 @@ export class DeltaRest implements Exchange {
       this.blockedUntil = this.now() + (Number.isFinite(reset) && reset > 0 ? reset : 1000);
       throw new ExchangeError('Rate limited by Delta. Request was not processed.', 'rejected', 'rate_limited');
     }
-    let json: { success?: boolean; error?: { code?: string; context?: unknown } } & Record<string, unknown>;
+    let json: { success?: boolean; error?: { code?: string; context?: Record<string, unknown> } } & Record<string, unknown>;
     try { json = text ? JSON.parse(text) : {}; } catch { json = {}; }
     if (res.status >= 500) throw new ExchangeError(`Delta server error ${res.status}`, 'unknown');
     if (!res.ok || json.success === false) {
       const code = json.error?.code ?? String(res.status);
-      const hint = /ip_not_whitelisted/i.test(code)
-        ? ' Add your current public IP to the API key whitelist on Delta (it may have changed).'
-        : /signature|expired/i.test(code) ? ' Check your computer clock and API key permissions.' : '';
-      throw new ExchangeError(redact(`Delta rejected the request: ${code}${hint}`, [creds.apiKey, creds.apiSecret]), 'rejected', code);
+      const clientIp = typeof json.error?.context?.client_ip === 'string' ? json.error.context.client_ip : null;
+      let hint = '';
+      if (/ip_not_whitelisted/i.test(code)) {
+        hint = clientIp
+          ? ` Your current IP is ${clientIp}. Open Delta → Profile → API Keys and add this IP to the key you are using.`
+          : ' Add your current public IP to the API key whitelist on Delta (it may have changed).';
+      } else if (/signature|expired/i.test(code)) {
+        hint = ' Check your computer clock and API key permissions.';
+      }
+      const err = new ExchangeError(redact(`Delta rejected the request: ${code}.${hint}`, [creds.apiKey, creds.apiSecret]), 'rejected', code);
+      if (clientIp) (err as ExchangeError & { clientIp: string }).clientIp = clientIp;
+      throw err;
     }
     return json;
   }

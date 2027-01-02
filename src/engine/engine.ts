@@ -485,7 +485,7 @@ export class Engine {
     try {
       order = await this.ex.placeMarket({ productId: row.productId, side: row.side, size: row.size, clientOrderId: row.clientOrderId });
     } catch (e) {
-      if (e instanceof ExchangeError && e.kind === 'rejected') return this.rejectRow(row, errText(e));
+      if (e instanceof ExchangeError && e.kind === 'rejected') return this.rejectRow(row, errText(e), e);
       order = await this.resolveAmbiguous(row.clientOrderId);
       if (!order) {
         row.state = 'unknown';
@@ -645,10 +645,12 @@ export class Engine {
     return row.state === s;
   }
 
-  private rejectRow(row: Row, reason: string): void {
+  private rejectRow(row: Row, reason: string, err?: unknown): void {
     row.state = 'rejected';
     this.rows = this.rows.filter((r) => r.id !== row.id);
-    this.alert('warn', `Entry rejected: ${reason}`);
+    const clientIp = err && typeof (err as { clientIp?: string }).clientIp === 'string'
+      ? (err as { clientIp: string }).clientIp : undefined;
+    this.alert('warn', `Entry rejected: ${reason}`, undefined, 'reject', clientIp ? { clientIp } : {});
     this.log.add('rejected', reason, row.id);
     void this.persistRows();
     this.changed();
@@ -1022,10 +1024,10 @@ export class Engine {
 
   // --------------------------------------------------------------------- alerts
 
-  private alert(level: AlertLevel, text: string, rowId?: string, key?: string): void {
+  private alert(level: AlertLevel, text: string, rowId?: string, key?: string, extra?: Partial<Alert>): void {
     const id = key ?? `${this.now()}-${Math.random().toString(36).slice(2, 6)}`;
     this.alerts = this.alerts.filter((a) => a.id !== id);
-    this.alerts.push({ id, level, text, at: this.now(), rowId });
+    this.alerts.push({ id, level, text, at: this.now(), rowId, ...extra });
     if (this.alerts.length > 20) this.alerts.shift();
     this.log.add('alert', `${level}: ${text}`, rowId);
     this.changed();

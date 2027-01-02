@@ -123,6 +123,8 @@ export interface Alert {
   text: string;
   at: number;
   rowId?: string;
+  /** Set when the alert is an IP whitelist error. The user must add this address on Delta. */
+  clientIp?: string;
 }
 
 export interface LogEntry {
